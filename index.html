@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AI活用タイプ診断</title>
+<meta name="claude:search" content="仕事で使う人と日常で使う人に分けて、タップで答える質問からAIの使い方を16タイプで判定する診断ページ。活用レベル（5段階）と次の一歩、1週間の時間の地図、次にAIに任せるとよいこととその始め方、向いているAIツール、気をつけたいことを詳しく出し、全16タイプの一覧も見られる。結果は色つきのキャラクターカードと共有用の画像になる。AIタイプ診断、クイズ。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Sofia+Sans+Condensed:wght@700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion-light: a playful quiz with a serious, detailed readout
+   IDEA a type card plus a level ladder: who you are with AI, and which rung you stand on
+   PICTURE the result hero (code, character, level badge), the week map, the ladder, and a 16-type wall
+   COLOUR white ground, black ink, four group colours (vermilion, violet, green, blue)
+   TYPE Sofia Sans Condensed for codes and figures + Noto Sans JP
+   LAYOUT one centred column ~800px; type wall 4 columns, 2 on phones */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111015);--ink:light-dark(#141414,#f1eff4);--sub:light-dark(#66626b,#aaa6b2);--line:light-dark(#e6e3ea,#2c2934);--soft:light-dark(#f5f3f7,#1b1921);--c:#ff4a1c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,4vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:800px;margin:0 auto}
+h1{font-size:clamp(28px,5vw,42px);line-height:1.2;letter-spacing:-.02em;margin:0 0 6px;font-weight:900}
+h2{font-size:24px;margin:0 0 6px}
+.lead{color:var(--sub);margin:0 0 22px}
+.prog{height:8px;background:var(--line);border-radius:4px;overflow:hidden}
+.prog span{display:block;height:100%;background:var(--c);transition:width .3s}
+.meta{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:var(--sub);margin:8px 0 18px}
+.qcard{background:var(--soft);border-radius:18px;padding:clamp(20px,4vw,34px)}
+.qtext{font-size:clamp(20px,3.3vw,25px);font-weight:700;line-height:1.5;margin:0 0 6px}
+.qsub{color:var(--sub);font-size:14px;margin:0 0 20px}
+.scale{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;margin-top:18px}
+.scale small{font-size:13px;color:var(--sub);white-space:nowrap}
+.dots{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.dot{border:2.5px solid var(--c);background:var(--bg);border-radius:50%;cursor:pointer;padding:0;transition:transform .12s}
+.dot:hover{transform:scale(1.08)}
+.dot.s2{width:54px;height:54px}.dot.s1{width:44px;height:44px}.dot.s0{width:36px;height:36px;border-color:var(--sub)}
+.dot[aria-pressed=true]{background:var(--c)}
+.chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:10px}
+.chip{font:inherit;font-size:15px;font-weight:500;border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:14px;padding:12px;min-height:50px;cursor:pointer;text-align:left}
+.chip:hover{border-color:var(--c)}
+.chip[aria-pressed=true]{border-color:var(--c);background:color-mix(in srgb,var(--c) 12%,var(--bg))}
+.chip small{display:block;color:var(--sub);font-size:12px}
+.chip.big{padding:20px;font-size:18px;font-weight:700}
+.chip.big small{font-size:14px;font-weight:400;margin-top:4px}
+.trow{padding:14px 0;border-bottom:1px solid var(--line)}
+.trow b{display:block;margin-bottom:8px}
+.mini{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px;align-items:center}
+.mini span{font-size:13px;color:var(--sub);width:4.5em}
+.mini button{font:inherit;font-size:14px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:6px 12px;min-height:38px;cursor:pointer}
+.mini button[aria-pressed=true]{background:var(--c);border-color:var(--c);color:#fff}
+.nav{display:flex;justify-content:space-between;align-items:center;margin-top:18px;gap:12px}
+.link{font:inherit;background:none;border:0;color:var(--sub);cursor:pointer;padding:10px 0;min-height:44px}
+.btn{font:inherit;font-size:15px;font-weight:700;border:0;border-radius:12px;padding:12px 20px;min-height:46px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.btn.p{background:var(--c);color:#fff}
+.btn.p:disabled{opacity:.35;cursor:default}
+.btn.s{background:var(--bg);color:var(--ink);border:2px solid var(--line)}
+.rcard{border-radius:22px;overflow:hidden;background:var(--soft)}
+.hero{background:var(--c);color:#fff;display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:12px;align-items:center;padding:clamp(22px,4vw,36px)}
+.hero .k{font-size:14px;opacity:.9;margin:0}
+.code{font-family:"Sofia Sans Condensed",sans-serif;font-weight:800;font-size:clamp(72px,13vw,112px);line-height:.95;letter-spacing:.02em}
+.tname{font-size:clamp(24px,4vw,32px);font-weight:900;margin:6px 0 8px;line-height:1.3}
+.lv{display:inline-block;background:#fff;color:var(--c);font-weight:900;border-radius:999px;padding:4px 14px;font-size:15px}
+.hero svg{width:100%;height:auto;display:block}
+.body{padding:clamp(20px,4vw,32px);display:grid;gap:28px}
+.body h3{font-size:19px;margin:0 0 10px;line-height:1.4}
+.body p{margin:0 0 8px}
+.box{background:var(--bg);border-radius:14px;padding:18px}
+.box ul{margin:0;padding-left:1.2em}.box li{margin:6px 0}
+.axis{display:grid;gap:14px}
+.ax{display:grid;grid-template-columns:6.5em minmax(0,1fr) 6.5em;gap:10px;align-items:center;font-size:14px}
+.ax span:last-child{text-align:right}
+.meter{height:12px;background:var(--line);border-radius:6px;position:relative}
+.meter i{position:absolute;top:-4px;width:20px;height:20px;border-radius:50%;background:var(--c);border:3px solid var(--bg);transform:translateX(-50%)}
+.week{display:grid;gap:10px}
+.wk{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
+.wk .t{height:18px;border-radius:5px;background:var(--line);overflow:hidden}
+.wk .t span{display:block;height:100%}
+.wk em{font-style:normal;white-space:nowrap;color:var(--sub);font-size:13px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--sub);margin-top:8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.stat{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;align-items:end;margin-top:14px}
+.stat .n{font-family:"Sofia Sans Condensed",sans-serif;font-weight:800;font-size:60px;line-height:1;color:var(--c)}
+.stat .n small{font-size:.4em;color:var(--ink);margin-left:2px}
+.stat p{margin:0;color:var(--sub);font-size:15px}
+.ladder{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;align-items:end;margin:6px 0 14px}
+.rung{border-radius:10px;background:var(--line);padding:8px 6px;font-size:12px;text-align:center;line-height:1.3;color:var(--sub)}
+.rung b{display:block;font-family:"Sofia Sans Condensed",sans-serif;font-size:20px}
+.rung.on{background:var(--c);color:#fff}
+.rung.past{background:color-mix(in srgb,var(--c) 30%,var(--bg));color:var(--ink)}
+.cand{display:grid;gap:12px}
+.cd{display:grid;grid-template-columns:2em minmax(0,1fr);gap:4px 12px;background:var(--bg);border-radius:14px;padding:16px}
+.cd .no{font-family:"Sofia Sans Condensed",sans-serif;font-weight:800;font-size:30px;color:var(--c);line-height:1}
+.cd b{font-size:17px}
+.cd .why{color:var(--sub);font-size:14px;margin:2px 0 8px}
+.cd .how{font-size:15px}
+.cd .how b{font-size:15px}
+.tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(14em,1fr));gap:12px}
+.tl{background:var(--bg);border-radius:14px;padding:16px;border-top:5px solid var(--c)}
+.tl b{display:block;font-size:18px}
+.tl small{display:block;color:var(--sub);font-size:13px;margin-bottom:6px}
+.tl p{font-size:15px;margin:0}
+.warn{display:grid;gap:12px}
+.wn{background:var(--bg);border-radius:14px;padding:16px;border-left:5px solid var(--c)}
+.wn b{display:block;margin-bottom:4px}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+#imgbox img{width:100%;border-radius:12px;display:block;margin-top:14px}
+#imgbox p{font-size:13px;color:var(--sub);margin:6px 0 0}
+.all{margin-top:40px;border-top:2px solid var(--ink);padding-top:20px}
+.wall{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}
+.ty{border-radius:14px;padding:12px;color:#fff;display:grid;grid-template-rows:auto auto auto 1fr;gap:2px}
+.ty svg{width:76px;height:76px}
+.ty b{font-family:"Sofia Sans Condensed",sans-serif;font-size:26px;line-height:1}
+.ty span{font-size:13px;font-weight:700;line-height:1.35}
+.ty small{font-size:12px;line-height:1.45;opacity:.92;margin-top:4px}
+.ty.me{outline:4px solid var(--ink);outline-offset:2px}
+.grp{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--sub);margin-top:10px}
+.grp i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.note{font-size:13px;color:var(--sub);margin-top:22px}
+@media(max-width:600px){.hero{grid-template-columns:minmax(0,1fr) 110px}.ax{grid-template-columns:5em minmax(0,1fr) 5em;font-size:13px}.wk{grid-template-columns:minmax(0,7em) minmax(0,1fr) auto}.dot.s2{width:46px;height:46px}.dot.s1{width:38px;height:38px}.dot.s0{width:30px;height:30px}.scale{grid-template-columns:1fr}.scale small{display:none}.rung{font-size:11px;padding:6px 3px}.wall{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+
+<div class="band"><div class="wrap">
+  <h1>AI活用タイプ診断</h1>
+  <p class="lead">AIの使い方についての質問に答えると、16のタイプと5段階の活用レベル、次にAIに任せるといいこと、あなたに向いているAIがわかります。タップだけで、3分ほどで終わります。</p>
+  <div id="app"></div>
+  <section class="all"><h2>全16タイプ一覧</h2><p class="lead" style="margin:0">4つの軸の組み合わせで16タイプ。色は「任せ方×使う場面」の4グループです。</p><div class="wall" id="wall"></div><div class="grp" id="grp"></div><div class="row" style="margin-top:14px"><button class="btn s" id="wallimg">一覧を画像にする</button></div><div id="wallbox"></div></section>
+  <p class="note">回答はこのページの外に送られません。結果は目安で、正解・不正解はありません。AIツールの名前は各社の商標です。機能や料金は変わることがあるので、使う前に公式サイトで確かめてください。</p>
+</div></div>
+
+<script>
+{
+const EASE={rt:3,pj:2,cm:1.5,jd:1};
+const M={
+ work:{
+  label:'仕事',
+  cat:{rt:'定型',pj:'プロジェクト型',cm:'やり取り',jd:'判断'},
+  ease:{rt:'毎回やり方がほぼ同じなので、AIに任せやすい作業です',pj:'毎回ゼロから考える作業なので、たたき台をAIに作らせると立ち上がりが速くなります',cm:'相手とのやり取りそのものより、前後の準備と整理をAIに任せられます',jd:'判断は自分に残し、判断に使う材料の整理だけをAIに任せられます'},
+  tq:'仕事で時間を使っている作業はどれ？',
+  tasks:[
+   {id:'mail',t:'メール・チャットの返信',c:'rt',tool:'gen',how:'よく来る連絡を5つほどのパターンに分け、返信の型をAIに作らせる。届いた文面を貼って「どの型で返すか＋下書き」を出させる'},
+   {id:'minutes',t:'議事録・会議メモ',c:'rt',tool:'doc',how:'文字起こしを渡して「決まったこと／宿題と担当／次回までの論点」の3つに整理させる'},
+   {id:'report',t:'日報・週報・定例の報告',c:'rt',tool:'gen',how:'箇条書きのメモを渡し、いつもの報告の型に流し込ませる。型は一度作って保存しておく'},
+   {id:'data',t:'データの集計・表づくり',c:'rt',tool:'suite',how:'表を渡す前に「何を知りたいか」を1行で書き、集計の手順と式をAIに出させて自分で確かめる'},
+   {id:'admin',t:'請求・経費などの事務',c:'rt',tool:'auto',how:'チェックする項目をAIと一緒に書き出し、書類を渡して漏れや食い違いだけを指摘させる'},
+   {id:'support',t:'お客さま対応・問い合わせ',c:'cm',tool:'doc',how:'過去の回答をまとめて渡し、新しい問い合わせへの回答案と「人が確認すべき点」を出させる'},
+   {id:'research',t:'調べもの・情報収集',c:'pj',tool:'search',how:'目的と使い道を先に書き、出典つきで要点を出させる。数字は必ず元のページを開いて確かめる'},
+   {id:'plan',t:'企画書・提案書',c:'pj',tool:'think',how:'相手・目的・制約を渡して構成案を3つ出させ、選んだ1つを肉付けする'},
+   {id:'slides',t:'資料・スライドづくり',c:'pj',tool:'suite',how:'伝えたい結論を1文で決めてから、1枚ごとの見出しと要点をAIに作らせる'},
+   {id:'writing',t:'記事・SNSなどの文章',c:'pj',tool:'write',how:'自分の過去の文章を3本渡して口調を合わせさせ、下書きを作らせる'},
+   {id:'meeting',t:'会議・打ち合わせ',c:'cm',tool:'suite',how:'議題と資料を事前に渡し、論点と「この会議で決めること」を整理させてから臨む'},
+   {id:'people',t:'採用・評価など人の判断',c:'jd',tool:'think',how:'判断の基準をAIと一緒に言葉にし、候補ごとの比較表を作らせる。決めるのは自分'}
+  ],
+  shapeQ:'あなたの仕事は、全体としてどちらに近い？',
+  shape:[{t:'決まった作業がほとんど',d:'決まった作業が中心です。テンプレ化と自動化の効果がいちばん大きく出ます。'},{t:'半々くらい',d:'決まった作業と案件ものが半々です。決まった作業は型にして任せ、案件ものはたたき台づくりにAIを使うと両方に効きます。'},{t:'毎回ちがう案件・企画がほとんど',d:'毎回ちがう案件が中心です。調べもの・構成案・論点整理など、考える前段にAIを使うと効きます。'}],
+  ecoQ:'仕事でふだん使っているのは？',
+  freqQ:'AIを仕事で使うのは、どのくらい？',
+  over:{},
+  check:[{t:'文章の下書きや要約に使っている',p:0},{t:'よく使う頼み方をテンプレにしている',p:1},{t:'手順がいくつかある作業を、まとめて任せている',p:1},{t:'ほかのツールとつないで、自動で動かしている',p:2},{t:'チームで使い方やルールを共有している',p:1}],
+  lvName:['お試し','道具','習慣','仕組み','チームで回す'],
+  lvDesc:['AIを使ったことはあるけれど、仕事の流れにはまだ入っていない段階です。','必要なときにAIを呼び出して使えている段階です。使うかどうかは、その時の思いつき次第になっています。','毎週の仕事の流れの中に、AIがいる段階です。次は「1回ずつ頼む」から「まとめて任せる」に進めます。','テンプレや手順で、AIを安定して回せている段階です。次は人が動かなくても回る形と、まわりへの展開です。','自分の外にもAIの使い方が広がっている段階です。次はチームとしての任せ方を決めることです。'],
+  lvNext:[['毎日やる作業を1つ決め、1週間だけ必ずAIでやってみる','まずは文章の下書きや要約など、失敗しても困らない作業から始める','うまくいった頼み方は、その場でメモに残しておく'],['よく使う頼み方を3つ、テンプレとして保存する','1週間でいちばん時間がかかっている作業を、1つAIに移す','AIの答えを確認するポイントを、作業ごとに決めておく'],['手順がいくつかある作業を、手順ごとまとめてAIに任せてみる','テンプレを作業ごとに整理し、どれを使うか迷わない状態にする','浮いた時間を何に使うか、先に決めておく'],['ほかのツールとつないで、自動で動く流れを1つ作る（例：フォームの回答→要約→通知）','自分の手順を、ほかの人が使える形にして渡す','AIで減った時間や件数を記録し、効果を数字で示す'],['「何をAIに任せ、誰が確認し、誰が責任を持つか」をチームで言葉にする','月に1つ、新しいAIツールを試して、使えるものを取り入れる','AIに任せた結果、人がやるべき仕事は何かを見直す']]
+ },
+ life:{
+  label:'日常',
+  cat:{rt:'くり返し',pj:'計画・調べもの',cm:'やり取り',jd:'考える・決める'},
+  ease:{rt:'毎回だいたい同じことをするので、AIに任せやすいことです',pj:'選択肢を集めて比べるのが大変なことなので、AIに候補出しと比較をさせると一気に楽になります',cm:'相手に送る前の下書きや言い回しの相談をAIに任せられます',jd:'決めるのは自分のまま、考えを整理する相手としてAIを使えます'},
+  tq:'ふだんの生活で、時間を使っていることはどれ？',
+  tasks:[
+   {id:'cook',t:'献立・料理',c:'rt',tool:'gen',how:'冷蔵庫にある食材と、かけられる時間を伝えて、3日分の献立と買い物リストを出してもらう'},
+   {id:'shop',t:'買い物の比較・下調べ',c:'pj',tool:'search',how:'予算・使い方・ゆずれない条件を書いて、候補3つの比較表を出してもらう。値段は必ずお店のページで確かめる'},
+   {id:'trip',t:'旅行・おでかけの計画',c:'pj',tool:'gen',how:'行き先・日数・好み・予算を伝えて、1日ごとの行程案を出してもらい、気になる所だけ自分で調べる'},
+   {id:'study',t:'勉強・語学',c:'rt',tool:'voice',how:'今のレベルと目標を伝えて、毎日10分の練習メニューを作ってもらう。語学は音声で会話の相手をしてもらう'},
+   {id:'msg',t:'メッセージ・SNSの文章',c:'cm',tool:'write',how:'伝えたいことを箇条書きで渡し、相手との関係も伝えて、言い回しを2〜3案出してもらう'},
+   {id:'money',t:'家計・お金の整理',c:'rt',tool:'suite',how:'家計簿の表を渡して、項目ごとの合計と先月との違いを出してもらう。お金の判断そのものは自分でする'},
+   {id:'paper',t:'手続き・書類の確認',c:'jd',tool:'doc',how:'書類の文面を渡して、やることと期限を箇条書きにしてもらう。大事な手続きは公式の案内で確かめる'},
+   {id:'schedule',t:'予定・やることの管理',c:'rt',tool:'suite',how:'やることを全部書き出して渡し、優先順位と今週の予定への入れ方を提案してもらう'},
+   {id:'hobby',t:'趣味・創作（画像・文章など）',c:'pj',tool:'image',how:'作りたいものの雰囲気を言葉で伝えて、案を何パターンか出してもらい、気に入ったものを育てる'},
+   {id:'family',t:'子ども・家族のこと',c:'cm',tool:'gen',how:'子どもの質問への答え方や、家族の予定の調整案を相談相手として出してもらう'},
+   {id:'think',t:'考えごと・悩みの整理',c:'jd',tool:'think',how:'頭の中にあることを全部書いて渡し、「論点」と「次にやること」に分けて整理してもらう'},
+   {id:'news',t:'ニュース・情報のチェック',c:'rt',tool:'search',how:'気になるテーマを決めて、出典つきで要点だけまとめてもらう。大事な話は元の記事を開く'}
+  ],
+  shapeQ:'ふだんAIを使う目的は、どちらに近い？',
+  shape:[{t:'手間や時間を減らしたい',d:'時間を減らしたいタイプです。くり返しの家事や調べものを型にして任せると、毎日の手間がはっきり減ります。'},{t:'どちらも半々',d:'楽をしたい気持ちと、楽しみたい気持ちが半々です。面倒なことは任せ、好きなことはAIと一緒に広げましょう。'},{t:'楽しみたい・学びたい',d:'楽しみや学びのために使うタイプです。趣味や勉強の相手としてAIを使うと、続けやすくなります。'}],
+  ecoQ:'スマホやパソコンで、よく使っているのは？',
+  freqQ:'AIを日常で使うのは、どのくらい？',
+  over:{18:'AIは、自分のことを楽にするための道具だと思う',15:'AIの使い方を、家族や友だちに教えたことがある',16:'AIを使っていることは、あまり人に言わない',17:'家族や友だちと、AIの便利な使い方を教え合いたい',19:'AIで作ったものを、家族や友だちに見せたり送ったりする'},
+  check:[{t:'文章や調べものの下書き・要約に使っている',p:0},{t:'よく使う頼み方を保存している',p:1},{t:'旅行の計画など、いくつもの手順をまとめて任せている',p:1},{t:'ほかのアプリとつないで、自動で動かしている',p:2},{t:'家族や友だちと使い方を教え合っている',p:1}],
+  lvName:['お試し','道具','習慣','仕組み','まわりと使う'],
+  lvDesc:['AIを使ったことはあるけれど、毎日の生活にはまだ入っていない段階です。','思いついたときにAIを呼び出して使えている段階です。','毎週の生活の中に、AIがいる段階です。次は「1回ずつ聞く」から「まとめて任せる」に進めます。','保存した頼み方やアプリの連携で、AIを安定して使えている段階です。','家族や友だちとも、AIの使い方を分け合っている段階です。'],
+  lvNext:[['毎日することを1つ決め、1週間だけAIに聞いてからやってみる（献立や予定など）','まずは調べものや文章の下書きなど、失敗しても困らないことから始める','うまくいった聞き方は、メモアプリに残しておく'],['よく使う聞き方を3つ、すぐ呼び出せるように保存する','毎週かならずやる家事や手続きを、1つAIに手伝わせる','AIの答えをそのまま信じず、大事なことは公式の情報で確かめる習慣をつける'],['旅行の計画など、いくつも手順があることを丸ごと任せてみる','音声でAIと話す使い方も試す（料理中や移動中に便利）','浮いた時間を何に使うか、先に決めておく'],['カレンダーやメモなど、ふだんのアプリとAIをつないでみる','自分の使い方を、家族や友だちに1つ教える','AIで楽になったことを記録して、続けるものとやめるものを分ける'],['家族の中で、AIに任せること・人がやることを話し合う','月に1つ、新しいAIツールを試してみる','子どもや年配の家族にも、安全な使い方を一緒に決めておく']]
+ }
+};
+const TIME=[{t:'〜1時間',v:.5},{t:'1〜3時間',v:2},{t:'3〜5時間',v:4},{t:'5時間〜',v:6}];
+const AIU=[{t:'使っていない',v:0},{t:'少し',v:1},{t:'かなり',v:2}];
+const ECO=[{t:'Google系',s:'Gmail・Googleドキュメント・カレンダーなど',v:'g'},{t:'Microsoft系',s:'Outlook・Word・Excel・Teamsなど',v:'m'},{t:'Apple・その他・特になし',s:'',v:'o'}];
+const S=[
+ {t:'AIには、最初から最後まで任せてしまいたい',a:0,s:1},
+ {t:'AIの答えは、自分で手直しして仕上げることが多い',a:0,s:-1},
+ {t:'途中で何度もAIとやり取りしながら進める',a:0,s:-1},
+ {t:'手順がいくつかあることも、まとめてAIに頼むことがある',a:0,s:1},
+ {t:'自分でやったほうが早い、と感じることが多い',a:0,s:-1},
+ {t:'AIを使うのは、毎回同じようなことのときが多い',a:1,s:1},
+ {t:'考えごとや相談の相手としてAIを使う',a:1,s:-1},
+ {t:'よく使う頼み方を保存して、使い回している',a:1,s:1},
+ {t:'AIに「ほかの案は？」と何度も聞くことがある',a:1,s:-1},
+ {t:'AIには、決まった形で答えを出してほしい',a:1,s:1},
+ {t:'AIの答えは、ざっと見てすぐに使う',a:2,s:1},
+ {t:'AIが出した数字や事実は、必ず元を確かめる',a:2,s:-1},
+ {t:'完ぺきより、早く済ませるほうが大事だと思う',a:2,s:1},
+ {t:'AIの答えを、別の情報やAIで照らし合わせることがある',a:2,s:-1},
+ {t:'多少の間違いは、あとで直せばいいと思う',a:2,s:1},
+ {t:'AIの使い方を、同僚や仲間に教えたことがある',a:3,s:-1},
+ {t:'AIを使っていることは、あまり周りに言わない',a:3,s:1},
+ {t:'チームでAIの使い方のルールを決めたい',a:3,s:-1},
+ {t:'AIは、自分の作業を速くするための道具だと思う',a:3,s:1},
+ {t:'AIで作ったものを、そのままチームで共有している',a:3,s:-1}
+];
+const FREQ=[{t:'1日に何度も',v:10,p:4},{t:'ほぼ毎日',v:5,p:3},{t:'週に2〜3回',v:2.5,p:2},{t:'週に1回くらい',v:1,p:1},{t:'月に数回',v:.5,p:0}];
+const MIN=[{t:'5分くらい',v:5},{t:'15分くらい',v:15},{t:'30分くらい',v:30},{t:'1時間以上',v:60}];
+const AX=[['D','丸投げ','C','伴走'],['R','定型','I','発想'],['F','スピード','V','確認'],['P','ひとり','T','みんな']];
+const GROUP={DR:'#ff4a1c',DI:'#7b4dff',CR:'#13946f',CI:'#1f6fd1'};
+const GNAME={DR:'丸投げ×定型',DI:'丸投げ×発想',CR:'伴走×定型',CI:'伴走×発想'};
+const T={
+ DRFP:['自動化スピードスター','決まったことはどんどんAIに丸投げし、浮いた時間で次へ進むタイプ。迷う時間が短く、AIの恩恵をいちばん早く受け取れます。'],
+ DRFT:['仕組み拡散リーダー','任せる仕組みを作るのがうまく、それをまわりにも配ってしまうタイプ。まわりの手間まで減らす起点になれます。'],
+ DRVP:['堅実オートメーター','任せるのは大胆、でも確認は手を抜かないタイプ。速さと正確さのバランスがよく、安心して任せられる流れを作れます。'],
+ DRVT:['品質ガードマン','AIを広げつつ、確認のルールで支えるタイプ。まわりで使っても事故が起きにくい、守りの要です。'],
+ DIFP:['アイデア量産マシン','アイデアの種をAIに大量に出させ、すばやく選んで形にするタイプ。ゼロから考える時間を大きく減らせます。'],
+ DIFT:['発想ブースター','AIが出した案をみんなの話し合いに持ち込み、場を動かすタイプ。たたき台を素早く用意できるのが武器です。'],
+ DIVP:['構想ディレクター','発想はAIに広げさせ、筋の良し悪しは自分で詰めるタイプ。量と質の両方を取りにいけます。'],
+ DIVT:['企画プロデューサー','AIの案をみんなで磨き、ひとつの形に仕上げるタイプ。人とAIの両方の知恵をまとめる役割です。'],
+ CRFP:['テンポ職人','AIを横に置き、手を動かすことをテンポよく片づけるタイプ。自分の感覚を残したまま速くできます。'],
+ CRFT:['カイゼン係','一緒に手を動かしながら見つけたコツを、まわりに広めるタイプ。身近なところからAIを根づかせられます。'],
+ CRVP:['慎重な職人','AIと一歩ずつ進め、ひとつずつ確かめるタイプ。質を落とさずにAIを取り入れられます。'],
+ CRVT:['手順の先生','確かめたやり方を手順にして、人に教えるタイプ。まねできるAIの使い方をまわりに残せます。'],
+ CIFP:['壁打ち名人','考えをAIにぶつけ、対話しながら速く形にするタイプ。ひとりでも考えが止まりません。'],
+ CIFT:['ファシリテーター','みんなの話し合いにAIを混ぜて、話を前に進めるタイプ。集まりの時間を実りあるものにできます。'],
+ CIVP:['思索の相棒','AIとの対話で考えを深め、裏もしっかり取るタイプ。深く、間違いの少ない結論を出せます。'],
+ CIVT:['参謀','AIと練った案を、みんなが判断できる材料に仕上げるタイプ。大事な決めごとを支える役割です。']
+};
+const SHORT={DRFP:'決まったことはAIに丸投げ。速さで勝負',DRFT:'任せる仕組みを作って、まわりに配る',DRVP:'大胆に任せて、確認はきっちり',DRVT:'確認のルールで、みんなのAIを守る',DIFP:'案をAIに大量に出させ、すばやく選ぶ',DIFT:'AIの案で、話し合いを動かす',DIVP:'発想はAI、良し悪しは自分で詰める',DIVT:'AIの案をみんなで磨いて形にする',CRFP:'AIを横に、手作業をテンポよく片づける',CRFT:'一緒に手を動かし、コツを広める',CRVP:'一歩ずつ確かめながら、AIと進める',CRVT:'確かめたやり方を手順にして教える',CIFP:'対話しながら、考えを速く形にする',CIFT:'話し合いにAIを混ぜて前に進める',CIVP:'対話で深く考え、裏もしっかり取る',CIVT:'AIと練った案を判断材料に仕上げる'};
+const ANI={DRFP:'チーター',DRFT:'ミツバチ',DRVP:'ビーバー',DRVT:'柴犬',DIFP:'タコ',DIFT:'インコ',DIVP:'キツネ',DIVT:'ライオン',CRFP:'リス',CRFT:'ラッコ',CRVP:'カメ',CRVT:'ペンギン',CIFP:'イルカ',CIFT:'パンダ',CIVP:'フクロウ',CIVT:'ネコ'};
+const STR={D:'任せる判断が早く、浮く時間が大きい',C:'AIの答えを自分の言葉に仕上げる力がある',R:'同じことを型にして、安定して回せる',I:'AIを考える相手にして、発想を広げられる',F:'試して直すサイクルが速い',V:'間違いに気づける。仕上がりの信頼度が高い',P:'自分に合わせて使い方を深められる',T:'まわりを巻き込み、AIをみんなの力に変えられる'};
+const WARN={
+ D:['中身がブラックボックスになりやすい','任せきりにすると、AIが間違えたときに気づけなかったり、人に引き継げなかったりします。ときどきAIがやっている手順を自分の目で追い、「どこを人が見るか」を決めておきましょう。'],
+ C:['自分で手を動かしすぎて、時間が浮きにくい','一緒に作るのが得意な反面、結局ほとんど自分で書き直していることがあります。下書きは最初からAIに任せ、自分は「直す・選ぶ」側に回ると、質を保ったまま時間が浮きます。'],
+ R:['考えることにAIを使う場面が少ない','決まったことの効率化は得意ですが、アイデア出しや考えの整理で使う機会を逃しがちです。「ほかの見方はある？」と壁打ちに使うと、AIの価値が一段広がります。'],
+ I:['毎回ゼロから頼んでいて、効率が上がりにくい','発想には強い一方、同じような頼み方を毎回やり直していることがあります。うまくいった頼み方を保存して型にすると、毎回の立ち上がりが速くなります。'],
+ F:['速さの代わりに間違いを見逃しやすい','とくに数字・名前・日付・値段は、AIがもっともらしく間違えやすい所です。使う前に見るポイントを3つだけ決めておくと、速さを保ったまま失敗を防げます。'],
+ V:['確認に時間をかけすぎて、浮いた時間が消えがち','慎重さは強みですが、何でも同じ重さで確かめると、AIを使った意味が薄れます。間違えても困らないことを1つ選び、確認を軽くしてみましょう。'],
+ P:['うまいやり方が自分の中だけに眠りがち','せっかくの工夫が共有されず、まわりは同じところでつまずき続けます。効いた頼み方を1つ誰かに渡すと、反応が返ってきて自分の使い方も磨かれます。'],
+ T:['広げることに時間を取られ、自分の使い方が後回し','教える・ルールを作ることに力を使い、自分のことはあまり変わっていないことがあります。まず自分のことで1つ型を完成させてから広めると、説得力も上がります。']
+};
+const TOOL={
+ gen:{n:'ChatGPT',w:'なんでも幅広く頼める定番。音声での会話や画像の読み取りもでき、最初の1本に向いています'},
+ write:{n:'Claude',w:'長い文章を読む・書く・整えるのが得意。口調を合わせた下書きや、丁寧な文章の仕上げに向いています'},
+ think:{n:'Claude',w:'考えを整理する相手として、論点を分けたり、筋道を立てたりするのが得意です'},
+ search:{n:'Perplexity',w:'答えに出典（元のページ）が付くので、調べものや比較で「本当か」を確かめやすい'},
+ doc:{n:'NotebookLM',w:'手元の資料やPDFを読み込ませて、その中身だけをもとに要約・質問できます'},
+ voice:{n:'ChatGPT',w:'音声で会話できるので、語学の練習相手や、手がふさがっているときの相談に向いています'},
+ image:{n:'Canva',w:'AIでの画像づくりとデザインを、テンプレートと一緒にまとめてできます'},
+ auto:{n:'Zapier',w:'メール・表・チャットなどのツールをつないで、AIを使った作業を自動で流せます'},
+ suite_g:{n:'Gemini',w:'Gmail・Googleドキュメント・カレンダーなど、ふだんのGoogleのサービスの中でそのまま使えます'},
+ suite_m:{n:'Microsoft Copilot',w:'Word・Excel・Outlook・Teamsなど、ふだんのMicrosoftのアプリの中でそのまま使えます'},
+ suite_o:{n:'ChatGPT',w:'表や文章を貼り付けて、集計や整理を頼めます。まずはこの1本で十分です'}
+};
+
+let st;function reset(){st={i:0,mode:null,tasks:[],detail:{},shape:null,eco:null,ans:Array(S.length).fill(null),freq:null,min:null,check:new Set(),done:false};}
+reset();
+const app=document.getElementById('app');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const PRE=5,TOTAL=PRE+S.length+3;
+const md=()=>M[st.mode||'work'];
+const stmt=k=>md().over[k]||S[k].t;
+const SEC=i=>i===0?'はじめに':i<PRE?'あなたのこと':i<PRE+S.length?'AIの使い方':'使っている頻度';
+
+function toolKey(k){if(k!=='suite')return k;return 'suite_'+(ECO[st.eco]?.v||'o');}
+function recommend(r){
+  const score={};const add=(k,v,why)=>{const n=TOOL[k].n;if(!score[n])score[n]={n,s:0,why:TOOL[k].w,from:[]};score[n].s+=v;if(why&&!score[n].from.includes(why))score[n].from.push(why);};
+  r.tasks.forEach(t=>add(toolKey(t.tool),t.time*(t.ai<2?1.5:1),t.t));
+  const L=r.code;
+  if(L[2]==='V')add('search',3,'事実を確かめる使い方');
+  if(L[1]==='I')add('think',3,'考える相手としての使い方');
+  if(L[0]==='D'&&L[1]==='R'&&r.lv>=2)add('auto',3,'丸ごと任せて自動化する使い方');
+  if(st.eco!=null&&ECO[st.eco].v!=='o')add(toolKey('suite'),2,'ふだん使っているサービス');
+  return Object.values(score).sort((a,b)=>b.s-a.s).slice(0,3);
+}
+
+function result(){
+  const sc=[0,0,0,0];S.forEach((q,i)=>sc[q.a]+=(st.ans[i]??0)*q.s);
+  const code=sc.map((v,i)=>v>=0?AX[i][0]:AX[i][2]).join('');
+  const pct=sc.map(v=>Math.round(50+v/10*50));
+  const week=(FREQ[st.freq]?.v??0)*(MIN[st.min]?.v??0)/60;
+  const tasks=st.tasks.map(id=>({...md().tasks.find(x=>x.id===id),time:TIME[st.detail[id]?.time??0].v,tl:TIME[st.detail[id]?.time??0].t,ai:AIU[st.detail[id]?.ai??0].v}));
+  const pts=(FREQ[st.freq]?.p??0)+[...st.check].reduce((s,i)=>s+md().check[i].p,0)+(tasks.filter(t=>t.ai===2).length>=2?1:0);
+  const lv=pts<=1?0:pts<=3?1:pts<=5?2:pts<=7?3:4;
+  const cand=tasks.filter(t=>t.ai<2).map(t=>({...t,score:t.time*EASE[t.c]*(t.ai===0?1:.6)})).sort((a,b)=>b.score-a.score).slice(0,3);
+  const r={code,pct,week,lv,tasks,cand,color:GROUP[code.slice(0,2)],name:T[code][0],desc:T[code][1]};
+  r.tools=recommend(r);return r;
+}
+
+function mascot(code){
+  const LE=(x,y,s=1)=>`<rect x="${x-11*s}" y="${y-13*s}" width="${22*s}" height="${26*s}" rx="${11*s}" fill="#14213d"/><ellipse cx="${x}" cy="${y+1*s}" rx="${7*s}" ry="${9*s}" fill="#38e1ff"/><circle cx="${x+3*s}" cy="${y-4*s}" r="${3*s}" fill="#fff"/>`;
+  const CK=(x,y)=>`<circle cx="${x}" cy="${y}" r="5" fill="#ff7fa3" opacity=".75"/>`;
+  const sm=(y=134,w=10,c='#14213d')=>`<path d="M${100-w} ${y} q${w} ${w*.9} ${w*2} 0" stroke="${c}" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+  const bolt=(x,y)=>`<circle cx="${x}" cy="${y}" r="5" fill="#c9d3e3"/><path d="M${x-3} ${y} h6 M${x} ${y-3} v6" stroke="#8a97ad" stroke-width="1.6"/>`;
+  const seam=(d,c='#000')=>`<path d="${d}" stroke="${c}" stroke-opacity=".18" stroke-width="2.5" fill="none" stroke-linecap="round"/>`;
+  const A={
+   DRFP:`<g stroke="#38e1ff" stroke-width="5" stroke-linecap="round"><line x1="20" y1="98" x2="38" y2="98"/><line x1="14" y1="116" x2="36" y2="116"/></g><path d="M50 82 q4 -30 26 -26 l-4 26z" fill="#e8a23a"/><path d="M150 82 q-4 -30 -26 -26 l4 26z" fill="#e8a23a"/><circle cx="100" cy="110" r="52" fill="#f6bd4f"/>${seam('M58 92 q42 -26 84 0')}<g fill="#8a5a1c"><rect x="70" y="72" width="7" height="7" rx="2"/><rect x="92" y="64" width="7" height="7" rx="2"/><rect x="122" y="74" width="7" height="7" rx="2"/><rect x="138" y="100" width="6" height="6" rx="2"/></g><rect x="108" y="66" width="7" height="7" rx="2" fill="#38e1ff"/><rect x="74" y="118" width="52" height="30" rx="15" fill="#fff4dc"/>${LE(80,104)}${LE(120,104)}<path d="M94 122 h12 l-6 7z" fill="#14213d"/>${sm(134,7)}`,
+   DRFT:`<g><ellipse cx="52" cy="66" rx="30" ry="9" fill="#d6e6f5"/><ellipse cx="148" cy="66" rx="30" ry="9" fill="#d6e6f5"/><circle cx="52" cy="66" r="5" fill="#8a97ad"/><circle cx="148" cy="66" r="5" fill="#8a97ad"/><line x1="52" y1="70" x2="70" y2="84" stroke="#8a97ad" stroke-width="4"/><line x1="148" y1="70" x2="130" y2="84" stroke="#8a97ad" stroke-width="4"/></g><path d="M88 64 l-6 -22 M112 64 l6 -22" stroke="#2b2b2b" stroke-width="4" stroke-linecap="round"/><circle cx="82" cy="40" r="6" fill="#38e1ff"/><circle cx="118" cy="40" r="6" fill="#38e1ff"/><circle cx="100" cy="112" r="50" fill="#ffd23f"/><g fill="#2b2b2b"><rect x="62" y="78" width="76" height="12" rx="6"/><rect x="70" y="146" width="60" height="11" rx="5"/></g>${LE(82,112)}${LE(118,112)}${CK(68,130)}${CK(132,130)}${sm(132,8)}`,
+   DRVP:`${bolt(52,112)}${bolt(148,112)}<circle cx="100" cy="114" r="48" fill="#a8693d"/>${seam('M100 70 v20')}<path d="M54 86 q46 -54 92 0z" fill="#ffc53d"/><rect x="50" y="82" width="100" height="10" rx="5" fill="#f0a500"/><circle cx="100" cy="40" r="11" fill="#ff5a3c" opacity=".35"/><rect x="93" y="36" width="14" height="10" rx="5" fill="#ff5a3c"/><rect x="72" y="118" width="56" height="34" rx="16" fill="#e0b083"/>${LE(80,108)}${LE(120,108)}<rect x="93" y="120" width="14" height="8" rx="4" fill="#3a2414"/><rect x="91" y="132" width="8" height="12" rx="2" fill="#dfe6ef"/><rect x="101" y="132" width="8" height="12" rx="2" fill="#dfe6ef"/>`,
+   DRVT:`<path d="M52 96 L58 46 L92 70z" fill="#e4893f"/><path d="M148 96 L142 46 L108 70z" fill="#e4893f"/><path d="M62 84 L64 60 L80 72z" fill="#14213d"/><path d="M138 84 L136 60 L120 72z" fill="#14213d"/><path d="M64 80 L65 68 L74 74z M136 80 L135 68 L126 74z" fill="#38e1ff"/><circle cx="100" cy="114" r="50" fill="#ee9a4d"/><path d="M62 124 q38 48 76 0 q-10 -18 -38 -16 q-28 -2 -38 16z" fill="#fff6ea"/>${seam('M62 124 q38 -22 76 0','#b8642a')}${LE(80,108)}${LE(120,108)}<ellipse cx="100" cy="126" rx="8" ry="5.5" fill="#14213d"/>${sm(138,7)}<circle cx="100" cy="76" r="11" fill="#ffd23f" opacity=".35"/><path d="M100 68 l3.5 7 8 1 -6 5 1.5 8 -7 -4 -7 4 1.5 -8 -6 -5 8 -1z" fill="#ffd23f"/>`,
+   DIFP:`<circle cx="100" cy="34" r="16" fill="#ffe066" opacity=".35"/><circle cx="100" cy="34" r="10" fill="#ffe066"/><rect x="95" y="43" width="10" height="7" rx="2" fill="#b8c2d3"/><g fill="#ff8ab6">${[[62,146],[56,160],[56,174],[84,152],[82,168],[116,152],[118,168],[138,146],[144,160],[144,174]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="7"/>`).join('')}</g><g fill="#b8c2d3"><rect x="50" y="178" width="12" height="8" rx="2"/><rect x="138" y="178" width="12" height="8" rx="2"/></g><ellipse cx="100" cy="104" rx="50" ry="48" fill="#ff8ab6"/>${seam('M52 112 q48 16 96 0','#a0305f')}<circle cx="74" cy="78" r="5" fill="#38e1ff"/>${LE(82,104)}${LE(118,104)}${CK(68,124)}${CK(132,124)}${sm(130,7)}`,
+   DIFT:`<g><rect x="80" y="40" width="10" height="26" rx="5" fill="#ff4d4d" transform="rotate(-18 85 60)"/><rect x="95" y="34" width="10" height="30" rx="5" fill="#ff4d4d"/><rect x="110" y="40" width="10" height="26" rx="5" fill="#ff4d4d" transform="rotate(18 115 60)"/><circle cx="80" cy="40" r="4" fill="#38e1ff"/><circle cx="100" cy="34" r="4" fill="#38e1ff"/><circle cx="120" cy="40" r="4" fill="#38e1ff"/></g><circle cx="100" cy="112" r="50" fill="#3cc46b"/><ellipse cx="100" cy="124" rx="34" ry="30" fill="#ffe36e"/>${LE(80,104)}${LE(120,104)}<path d="M88 118 q12 -8 24 0 q-4 18 -12 22 q-8 -4 -12 -22z" fill="#c9d3e3"/><path d="M88 118 q12 -8 24 0" stroke="#ff8a1f" stroke-width="4" fill="none"/><rect x="146" y="56" width="42" height="30" rx="8" fill="#14213d"/><path d="M154 86 l-4 10 12 -10z" fill="#14213d"/><g fill="#38e1ff"><circle cx="158" cy="71" r="3"/><circle cx="167" cy="71" r="3"/><circle cx="176" cy="71" r="3"/></g>`,
+   DIVP:`<path d="M50 96 L56 40 L90 72z" fill="#f07b2f"/><path d="M150 96 L144 40 L110 72z" fill="#f07b2f"/><path d="M60 84 L62 54 L82 72z" fill="#14213d"/><path d="M140 84 L138 54 L118 72z" fill="#14213d"/><path d="M52 104 q0 -44 48 -44 q48 0 48 44 q0 36 -48 54 q-48 -18 -48 -54z" fill="#f58a3c"/><path d="M52 108 q24 6 48 40 q24 -34 48 -40 q-6 38 -48 50 q-42 -12 -48 -50z" fill="#fff"/>${seam('M100 62 v28','#a04a12')}<rect x="62" y="92" width="76" height="24" rx="12" fill="#14213d"/><rect x="70" y="100" width="22" height="9" rx="4.5" fill="#38e1ff"/><rect x="108" y="100" width="22" height="9" rx="4.5" fill="#38e1ff"/><circle cx="88" cy="102" r="2" fill="#fff"/><circle cx="126" cy="102" r="2" fill="#fff"/><ellipse cx="100" cy="132" rx="8" ry="5.5" fill="#14213d"/>`,
+   DIVT:`<g fill="#d98327">${Array.from({length:12},(_,i)=>`<rect x="92" y="38" width="16" height="22" rx="3" transform="rotate(${i*30} 100 110)"/>`).join('')}</g><circle cx="100" cy="110" r="62" fill="#e8952f"/><circle cx="100" cy="110" r="52" fill="none" stroke="#c46f1c" stroke-width="3" stroke-dasharray="6 6"/><circle cx="100" cy="112" r="42" fill="#f6c86b"/><rect x="80" y="122" width="40" height="24" rx="12" fill="#fff0cc"/>${LE(84,106)}${LE(116,106)}<path d="M93 122 h14 l-7 8z" fill="#7a3f12"/>${sm(136,6)}<path d="M80 52 l8 12 12 -16 12 16 8 -12 v16 h-40z" fill="#ffd23f"/><circle cx="100" cy="46" r="3.5" fill="#38e1ff"/>`,
+   CRFP:`<path d="M150 172 l20 -8 -16 -10 20 -8 -16 -10 20 -8 -16 -10 18 -8" stroke="#d98a4c" stroke-width="11" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="M60 84 L62 50 L84 72z" fill="#c97b44"/><path d="M140 84 L138 50 L116 72z" fill="#c97b44"/><line x1="62" y1="52" x2="58" y2="38" stroke="#8a97ad" stroke-width="3"/><circle cx="58" cy="36" r="4" fill="#38e1ff"/><line x1="138" y1="52" x2="142" y2="38" stroke="#8a97ad" stroke-width="3"/><circle cx="142" cy="36" r="4" fill="#38e1ff"/><circle cx="100" cy="112" r="48" fill="#cf8450"/><rect x="74" y="118" width="52" height="32" rx="16" fill="#fbe1c6"/>${LE(80,104)}${LE(120,104)}${CK(68,122)}${CK(132,122)}<ellipse cx="100" cy="124" rx="6" ry="4.5" fill="#5a2e14"/>${sm(134,6)}<g transform="translate(116 150)"><ellipse cx="12" cy="15" rx="12" ry="14" fill="#b5651d"/><path d="M0 9 q12 -10 24 0z" fill="#6b3a12"/><path d="M6 16 h6 v6 h6" stroke="#38e1ff" stroke-width="2" fill="none"/></g>`,
+   CRFT:`<circle cx="64" cy="76" r="11" fill="#8d6e5a"/><circle cx="136" cy="76" r="11" fill="#8d6e5a"/><circle cx="100" cy="112" r="50" fill="#9a7a64"/><ellipse cx="100" cy="118" rx="38" ry="34" fill="#efdcc6"/>${bolt(70,96)}${bolt(130,96)}${LE(84,108)}${LE(116,108)}<ellipse cx="100" cy="124" rx="8" ry="6" fill="#3a2414"/>${sm(134,6)}<g stroke="#8a97ad" stroke-width="2"><line x1="72" y1="126" x2="48" y2="120"/><line x1="128" y1="126" x2="152" y2="120"/></g><circle cx="46" cy="120" r="3" fill="#38e1ff"/><circle cx="154" cy="120" r="3" fill="#38e1ff"/><g transform="rotate(-35 150 160)"><rect x="140" y="150" width="34" height="9" rx="4" fill="#c9d3e3"/><circle cx="140" cy="154.5" r="10" fill="#c9d3e3"/><circle cx="135" cy="154.5" r="5" fill="#eef5ff"/></g>`,
+   CRVP:`<path d="M42 116 q0 -66 58 -66 q58 0 58 66z" fill="#3f8f4f"/><g stroke="#8ff0b0" stroke-width="3" fill="none" stroke-linecap="round"><path d="M100 54 v28 h-18 v20"/><path d="M70 72 h16 v14"/><path d="M130 72 h-12 v24 h14"/></g><g fill="#38e1ff"><circle cx="82" cy="102" r="4"/><circle cx="86" cy="86" r="4"/><circle cx="132" cy="96" r="4"/><circle cx="100" cy="54" r="4"/></g><rect x="40" y="112" width="120" height="10" rx="5" fill="#2f6f3c"/><circle cx="100" cy="142" r="32" fill="#8fd18a"/>${LE(88,140,.8)}${LE(112,140,.8)}${CK(78,154)}${CK(122,154)}${sm(156,5)}`,
+   CRVT:`<ellipse cx="100" cy="116" rx="52" ry="54" fill="#2b2f3a"/><path d="M100 160 c-40 0 -44 -40 -24 -58 c10 -8 20 -4 24 4 c4 -8 14 -12 24 -4 c20 18 16 58 -24 58z" fill="#fff"/>${LE(84,114)}${LE(116,114)}<path d="M90 128 h20 l-10 10z" fill="#ffa11f"/>${CK(74,136)}${CK(126,136)}<path d="M54 66 L100 46 L146 66 L100 84z" fill="#14213d"/><rect x="78" y="70" width="44" height="14" fill="#14213d"/><path d="M146 66 v24" stroke="#38e1ff" stroke-width="3"/><circle cx="146" cy="92" r="4" fill="#38e1ff"/><g transform="translate(132 138)"><rect width="40" height="48" rx="6" fill="#14213d"/><rect x="5" y="6" width="30" height="36" rx="3" fill="#38e1ff" opacity=".25"/><path d="M9 16 l4 4 7 -8 M9 30 l4 4 7 -8" stroke="#38e1ff" stroke-width="3" fill="none" stroke-linecap="round"/></g>`,
+   CIFP:`<g stroke="#38e1ff" stroke-width="5" fill="none" stroke-linecap="round"><path d="M84 46 q16 -14 32 0"/><path d="M74 34 q26 -22 52 0"/></g><circle cx="100" cy="56" r="5" fill="#38e1ff"/><circle cx="100" cy="112" r="50" fill="#4f9fe0"/>${seam('M58 100 q42 -22 84 0','#123b66')}<ellipse cx="100" cy="134" rx="30" ry="22" fill="#d7ecff"/><ellipse cx="100" cy="152" rx="18" ry="9" fill="#8cc6f3"/>${LE(80,106)}${LE(120,106)}${CK(68,124)}${CK(132,124)}${sm(134,8)}`,
+   CIFT:`<circle cx="60" cy="68" r="18" fill="#2b2b2b"/><circle cx="140" cy="68" r="18" fill="#2b2b2b"/><g fill="none" stroke="#5c6577" stroke-width="2"><circle cx="60" cy="68" r="11"/><circle cx="60" cy="68" r="5"/><circle cx="140" cy="68" r="11"/><circle cx="140" cy="68" r="5"/></g><circle cx="100" cy="112" r="52" fill="#fbfcff" stroke="#dfe6ef" stroke-width="2"/><ellipse cx="80" cy="106" rx="15" ry="19" fill="#2b2b2b" transform="rotate(20 80 106)"/><ellipse cx="120" cy="106" rx="15" ry="19" fill="#2b2b2b" transform="rotate(-20 120 106)"/><ellipse cx="81" cy="106" rx="6" ry="8" fill="#38e1ff"/><ellipse cx="119" cy="106" rx="6" ry="8" fill="#38e1ff"/><circle cx="83" cy="102" r="2.5" fill="#fff"/><circle cx="121" cy="102" r="2.5" fill="#fff"/><ellipse cx="100" cy="126" rx="8" ry="5.5" fill="#2b2b2b"/>${sm(136,7,'#2b2b2b')}${CK(66,132)}${CK(134,132)}`,
+   CIVP:`<path d="M56 74 L62 44 L80 66z M144 74 L138 44 L120 66z" fill="#7a4e32"/><ellipse cx="100" cy="114" rx="52" ry="54" fill="#8a5a3c"/><ellipse cx="100" cy="136" rx="28" ry="26" fill="#d9b48f"/><g stroke="#8a5a3c" stroke-width="2.5" fill="none" opacity=".6"><path d="M80 132 h40 M84 144 h32"/></g><g>${[80,120].map(x=>`<circle cx="${x}" cy="100" r="20" fill="#eef1f6"/><circle cx="${x}" cy="100" r="15" fill="#2b2f3a"/><circle cx="${x}" cy="100" r="9" fill="#38e1ff"/><circle cx="${x}" cy="100" r="4" fill="#14213d"/><circle cx="${x+4}" cy="96" r="2.5" fill="#fff"/>`).join('')}</g><path d="M94 116 h12 l-6 12z" fill="#ffa11f"/>`,
+   CIVT:`<path d="M54 94 L58 46 L90 72z" fill="#6f7487"/><path d="M146 94 L142 46 L110 72z" fill="#6f7487"/><path d="M62 82 L64 58 L82 72z" fill="#ffb3c1"/><path d="M138 82 L136 58 L118 72z" fill="#ffb3c1"/><circle cx="58" cy="46" r="4" fill="#38e1ff"/><circle cx="142" cy="46" r="4" fill="#38e1ff"/><circle cx="100" cy="114" r="50" fill="#7d8296"/>${seam('M64 96 q36 -18 72 0','#2b2f3a')}<rect x="70" y="98" width="24" height="16" rx="8" fill="#14213d"/><rect x="106" y="98" width="24" height="16" rx="8" fill="#14213d"/><path d="M76 108 q6 -6 12 0 M112 108 q6 -6 12 0" stroke="#38e1ff" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M95 120 h10 l-5 6z" fill="#ff8fa3"/>${sm(130,6)}<g stroke="#c9d3e3" stroke-width="2"><line x1="70" y1="124" x2="46" y2="118"/><line x1="130" y1="124" x2="154" y2="118"/></g><g transform="translate(142 134)" opacity=".85"><path d="M8 40 h26 v-6 l-5 -3 q8 -14 -2 -22 q-12 -5 -18 6 l5 4 -8 8z" fill="#38e1ff" opacity=".55"/><path d="M8 40 h26 v-6 l-5 -3 q8 -14 -2 -22 q-12 -5 -18 6 l5 4 -8 8z" fill="none" stroke="#14213d" stroke-width="2"/></g>`
+  };
+  return `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${T[code][0]}のキャラクター"><circle cx="100" cy="104" r="92" fill="#eef5ff"/><circle cx="100" cy="104" r="92" fill="none" stroke="#d3e2ff" stroke-width="3"/>${A[code]||''}</svg>`;
+}
+
+function screen(){
+  const n=st.i,m=md();
+  if(n===0) return {html:`<p class="qtext">AIを使う場面は、どちらに近い？</p><p class="qsub">あとの質問と結果が、選んだほうに合わせて変わります</p><div class="chips"><button class="chip big" data-mode="work" aria-pressed="${st.mode==='work'}">仕事で使っている<small>資料・メール・調べもの・企画など</small></button><button class="chip big" data-mode="life" aria-pressed="${st.mode==='life'}">日常で使っている<small>料理・旅行・勉強・買い物・趣味など</small></button></div>`,auto:true};
+  if(n===1) return {html:`<p class="qtext">${m.tq}</p><p class="qsub">当てはまるものを3〜5つ選んでください</p><div class="chips">${m.tasks.map(t=>`<button class="chip" data-task="${t.id}" aria-pressed="${st.tasks.includes(t.id)}">${t.t}<small>${m.cat[t.c]}</small></button>`).join('')}</div>`,next:st.tasks.length>=1};
+  if(n===2) return {html:`<p class="qtext">それぞれ、週にどのくらい時間を使って、AIをどのくらい使っている？</p><p class="qsub">だいたいで大丈夫です</p>${st.tasks.map(id=>{const t=m.tasks.find(x=>x.id===id),d=st.detail[id]||{};return `<div class="trow"><b>${t.t}</b><div class="mini"><span>週の時間</span>${TIME.map((x,i)=>`<button data-dt="${id}" data-k="time" data-v="${i}" aria-pressed="${d.time===i}">${x.t}</button>`).join('')}</div><div class="mini"><span>AIは</span>${AIU.map((x,i)=>`<button data-dt="${id}" data-k="ai" data-v="${i}" aria-pressed="${d.ai===i}">${x.t}</button>`).join('')}</div></div>`}).join('')}`,next:st.tasks.every(id=>st.detail[id]?.time!=null&&st.detail[id]?.ai!=null)};
+  if(n===3) return {html:`<p class="qtext">${m.shapeQ}</p><p class="qsub">ひとつ選んでください</p><div class="chips">${m.shape.map((x,i)=>`<button class="chip" data-shape="${i}" aria-pressed="${st.shape===i}">${x.t}</button>`).join('')}</div>`,auto:true};
+  if(n===4) return {html:`<p class="qtext">${m.ecoQ}</p><p class="qsub">おすすめのAIを選ぶときに使います</p><div class="chips">${ECO.map((x,i)=>`<button class="chip" data-eco="${i}" aria-pressed="${st.eco===i}">${x.t}${x.s?`<small>${x.s}</small>`:''}</button>`).join('')}</div>`,auto:true};
+  if(n<PRE+S.length){const k=n-PRE,v=st.ans[k];return {html:`<p class="qtext">${stmt(k)}</p><div class="scale"><small>そう思わない</small><div class="dots">${[-2,-1,0,1,2].map(x=>`<button class="dot s${Math.abs(x)}" data-v="${x}" aria-pressed="${v===x}" aria-label="${['そう思わない','あまり思わない','どちらでもない','ややそう思う','そう思う'][x+2]}"></button>`).join('')}</div><small>そう思う</small></div>`,auto:true};}
+  const q=n-PRE-S.length;
+  if(q===0) return {html:`<p class="qtext">${m.freqQ}</p><div class="chips">${FREQ.map((f,i)=>`<button class="chip" data-f="${i}" aria-pressed="${st.freq===i}">${f.t}</button>`).join('')}</div>`,auto:true};
+  if(q===1) return {html:`<p class="qtext">1回使うと、だいたいどのくらい時間が浮く？</p><div class="chips">${MIN.map((x,i)=>`<button class="chip" data-m="${i}" aria-pressed="${st.min===i}">${x.t}</button>`).join('')}</div>`,auto:true};
+  return {html:`<p class="qtext">AIの使い方で、当てはまるものは？</p><p class="qsub">いくつでも選べます。なければそのまま次へ</p><div class="chips">${m.check.map((x,i)=>`<button class="chip" data-ck="${i}" aria-pressed="${st.check.has(i)}">${x.t}</button>`).join('')}</div>`,next:true,last:true};
+}
+
+function draw(){
+  if(!st.done){
+    const sc=screen(),p=Math.round(st.i/TOTAL*100);
+    app.innerHTML=`<div class="prog"><span style="width:${p}%"></span></div><div class="meta"><span>${SEC(st.i)}</span><span>${st.i+1} / ${TOTAL}</span></div><div class="qcard">${sc.html}</div><div class="nav">${st.i>0?'<button class="link" id="back">← ひとつ戻る</button>':'<span></span>'}${sc.auto?'':`<button class="btn p" id="go" ${sc.next?'':'disabled'}>${sc.last?'結果を見る':'次へ'}</button>`}</div>`;
+    const b=document.getElementById('back');if(b)b.onclick=()=>{st.i--;draw();};
+    const g=document.getElementById('go');if(g)g.onclick=()=>{if(sc.last){st.done=true;window.scrollTo({top:0,behavior:'smooth'});}else st.i++;draw();};
+    return;
+  }
+  const r=result(),m=md();document.documentElement.style.setProperty('--c',r.color);
+  const L=r.code.split('');
+  const maxT=Math.max(1,...r.tasks.map(t=>t.time));
+  const off='color-mix(in srgb,var(--sub) 40%,var(--bg))';
+  const aiCol=[off,'color-mix(in srgb,var(--c) 45%,var(--bg))','var(--c)'];
+  const totalT=r.tasks.reduce((s,t)=>s+t.time,0);
+  app.innerHTML=`<div class="rcard">
+   <div class="hero"><div><p class="k">あなたのAI活用タイプ（${m.label}）</p><div class="code">${r.code}</div><div class="tname">${r.name}</div><p style="margin:0 0 10px;font-size:15px">キャラクター：${ANI[r.code]}</p><span class="lv">活用レベル Lv.${r.lv+1}「${m.lvName[r.lv]}」</span></div>${mascot(r.code,r.color)}</div>
+   <div class="body">
+    <div><h3>${r.name}とは</h3><p>${r.desc}</p><div class="box"><b>このタイプの強み</b><ul>${L.map(x=>`<li>${STR[x]}</li>`).join('')}</ul></div></div>
+    <div><h3>4つの軸で見たあなた</h3><div class="axis">${AX.map((a,i)=>`<div class="ax"><span>${L[i]===a[0]?'<b>':''}${a[0]} ${a[1]}${L[i]===a[0]?'</b>':''}</span><div class="meter"><i style="left:${100-r.pct[i]}%"></i></div><span>${L[i]===a[2]?'<b>':''}${a[3]} ${a[2]}${L[i]===a[2]?'</b>':''}</span></div>`).join('')}</div></div>
+    <div><h3>あなたの1週間とAI</h3><p>${st.shape!=null?m.shape[st.shape].d:''}選んだことだけで週におよそ${Math.round(totalT)}時間。色が濃いほどAIを使っています。</p><div class="week">${[...r.tasks].sort((a,b)=>b.time-a.time).map(t=>`<div class="wk"><span>${t.t}</span><div class="t"><span style="width:${t.time/maxT*100}%;background:${aiCol[t.ai]}"></span></div><em>${t.tl}</em></div>`).join('')}</div><div class="legend"><span><i style="background:${off}"></i>AIを使っていない</span><span><i style="background:color-mix(in srgb,var(--c) 45%,var(--bg))"></i>少し</span><span><i style="background:var(--c)"></i>かなり</span></div>
+     <div class="stat"><div class="n">${r.week<10?r.week.toFixed(1):Math.round(r.week)}<small>時間</small></div><p>AIで週に浮いている時間の目安（使う頻度×1回で浮く時間）。年間にすると約${Math.round(r.week*52/8)}日分（1日8時間）です。</p></div></div>
+    <div><h3>活用レベル：Lv.${r.lv+1}「${m.lvName[r.lv]}」</h3><div class="ladder">${m.lvName.map((x,i)=>`<div class="rung ${i===r.lv?'on':i<r.lv?'past':''}" style="height:${56+i*12}px"><b>Lv.${i+1}</b>${x}</div>`).join('')}</div><p>${m.lvDesc[r.lv]}</p><div class="box"><b>次のレベルに進むために</b><ul>${m.lvNext[r.lv].map(x=>`<li>${x}</li>`).join('')}</ul></div></div>
+    <div><h3>次にAIに任せるといいこと</h3>${r.cand.length?`<p>選んだことのうち、時間がかかっているのにAIをあまり使っていないもの、任せやすい種類のものから順に並べています。</p><div class="cand">${r.cand.map((t,i)=>`<div class="cd"><span class="no">${i+1}</span><div><b>${t.t}</b><p class="why">週${t.tl}・AIは${t.ai===0?'まだ使っていない':'少しだけ'}。${m.ease[t.c]}。</p><p class="how"><b>始め方：</b>${t.how}</p></div></div>`).join('')}</div>`:'<p>選んだことは、もうどれも十分にAIを使えています。次は上の「次のレベルに進むために」に取り組む段階です。</p>'}</div>
+    <div><h3>あなたに向いているAI</h3><p>選んだこと・ふだん使っているサービス・あなたのタイプから選んでいます。</p><div class="tools">${r.tools.map(x=>`<div class="tl"><b>${x.n}</b><small>${x.from.slice(0,3).map(esc).join('・')}に</small><p>${x.why}</p></div>`).join('')}</div></div>
+    <div><h3>このタイプが気をつけたいこと</h3><div class="warn">${[L[0],L[2],L[1],L[3]].map(x=>`<div class="wn"><b>${WARN[x][0]}</b>${WARN[x][1]}</div>`).join('')}</div></div>
+    <div class="row"><button class="btn p" id="mk">結果を画像にする</button><a class="btn s" href="https://twitter.com/intent/tweet?text=${encodeURIComponent(`AI活用タイプ診断（${m.label}）の結果は「${r.code}｜${r.name}」、活用レベルはLv.${r.lv+1}「${m.lvName[r.lv]}」でした`)}" target="_blank" rel="noopener">Xでシェア</a><button class="btn s" id="again">もう一度やる</button></div>
+    <div id="imgbox"></div>
+   </div></div>`;
+  document.getElementById('again').onclick=()=>{reset();document.documentElement.style.setProperty('--c','#ff4a1c');draw();drawWall();window.scrollTo({top:0,behavior:'smooth'});};
+  document.getElementById('mk').onclick=()=>makeImage(r);
+  drawWall(r.code);
+}
+
+function drawWall(me){
+  const codes=[];for(const a of'DC')for(const b of'RI')for(const c of'FV')for(const d of'PT')codes.push(a+b+c+d);
+  document.getElementById('wall').innerHTML=codes.map(k=>`<div class="ty ${k===me?'me':''}" style="background:${GROUP[k.slice(0,2)]}">${mascot(k,GROUP[k.slice(0,2)])}<b>${k}</b><span>${T[k][0]}（${ANI[k]}）</span><small>${SHORT[k]}</small></div>`).join('');
+  document.getElementById('grp').innerHTML=Object.entries(GNAME).map(([k,v])=>`<span><i style="background:${GROUP[k]}"></i>${v}</span>`).join('')+`<span>F スピード／V 確認・P ひとり／T みんな</span>`;
+}
+
+async function svgImg(svg){const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);await new Promise(res=>{img.onload=res;img.onerror=res;});return img;}
+
+async function wallImage(){
+  try{await document.fonts.ready}catch(e){}
+  const W=1200,H=1860,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
+  const JP='"Noto Sans JP",sans-serif',NUM='"Sofia Sans Condensed",sans-serif';
+  g.fillStyle='#fff';g.fillRect(0,0,W,H);g.fillStyle='#141414';g.font='900 48px '+JP;g.fillText('AI活用タイプ診断　全16タイプ',60,96);
+  g.fillStyle='#66626b';g.font='500 22px '+JP;g.fillText('D 丸投げ／C 伴走・R 定型／I 発想・F スピード／V 確認・P ひとり／T みんな',60,140);
+  const codes=[];for(const a of'DC')for(const b of'RI')for(const c of'FV')for(const d of'PT')codes.push(a+b+c+d);
+  const cw=255,ch=380,gx=20,x0=60,y0=180;
+  const wrap=(t,x,y,max,lh)=>{let line='';for(const c of t){if(g.measureText(line+c).width>max&&!'。、ー）」'.includes(c)){g.fillText(line,x,y);y+=lh;line=c;}else line+=c;}if(line)g.fillText(line,x,y);};
+  for(let i=0;i<16;i++){const k=codes[i],col=GROUP[k.slice(0,2)],x=x0+(i%4)*(cw+gx),y=y0+Math.floor(i/4)*(ch+gx);
+    g.fillStyle=col;g.beginPath();g.roundRect(x,y,cw,ch,18);g.fill();
+    g.drawImage(await svgImg(mascot(k,col)),x+12,y+10,130,130);
+    g.fillStyle='#fff';g.font='800 58px '+NUM;g.fillText(k,x+18,y+195);
+    g.font='900 22px '+JP;wrap(T[k][0],x+18,y+235,cw-36,30);g.font='500 17px '+JP;g.fillText(ANI[k],x+18,y+262);
+    g.font='500 18px '+JP;g.globalAlpha=.95;wrap(SHORT[k],x+18,y+298,cw-36,27);g.globalAlpha=1;}
+  g.fillStyle='#66626b';g.font='400 20px '+JP;g.textAlign='right';g.fillText('色：赤=丸投げ×定型　紫=丸投げ×発想　緑=伴走×定型　青=伴走×発想',W-60,H-40);
+  document.getElementById('wallbox').innerHTML=`<img alt="全16タイプの一覧" src="${cv.toDataURL('image/png')}" style="width:100%;border-radius:12px;margin-top:14px;display:block"><p class="note">画像を長押し、または右クリックで保存できます。</p>`;
+}
+
+async function makeImage(r){
+  try{await document.fonts.ready}catch(e){}
+  const m=md(),W=1200,H=675,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
+  const JP='"Noto Sans JP",sans-serif',NUM='"Sofia Sans Condensed",sans-serif';
+  g.fillStyle=r.color;g.fillRect(0,0,W,H);
+  g.fillStyle='rgba(255,255,255,.9)';g.font='500 26px '+JP;g.fillText(`私のAI活用タイプ（${m.label}）は`,72,100);
+  g.fillStyle='#fff';g.font='800 200px '+NUM;g.fillText(r.code,62,285);
+  g.font='900 52px '+JP;g.fillText(r.name,72,365);
+  g.fillStyle='#fff';g.fillRect(72,410,560,190);
+  g.fillStyle='#141414';g.font='500 22px '+JP;g.fillText('活用レベル',100,452);g.fillText('向いているAI',100,540);
+  g.fillStyle=r.color;g.font='900 32px '+JP;g.fillText(`Lv.${r.lv+1}「${m.lvName[r.lv]}」`,100,495);
+  g.font='900 28px '+JP;g.fillText(r.tools.map(x=>x.n).join('・'),100,582);
+  g.drawImage(await svgImg(mascot(r.code,r.color)),720,140,400,400);
+  g.fillStyle='rgba(255,255,255,.85)';g.font='400 20px '+JP;g.textAlign='right';g.fillText('AI活用タイプ診断',W-60,H-36);
+  document.getElementById('imgbox').innerHTML=`<img alt="診断結果の画像" src="${cv.toDataURL('image/png')}"><p>画像を長押し、または右クリックで保存できます。</p>`;
+}
+
+app.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;const nx=()=>setTimeout(()=>{st.i++;draw();},180);
+  if(d.mode){if(st.mode!==d.mode){st.tasks=[];st.detail={};st.shape=null;st.check=new Set();}st.mode=d.mode;draw();nx();}
+  else if(d.task){const i=st.tasks.indexOf(d.task);if(i>=0)st.tasks.splice(i,1);else if(st.tasks.length<5)st.tasks.push(d.task);draw();}
+  else if(d.dt){st.detail[d.dt]={...(st.detail[d.dt]||{}),[d.k]:+d.v};draw();}
+  else if(d.shape!==undefined){st.shape=+d.shape;draw();nx();}
+  else if(d.eco!==undefined){st.eco=+d.eco;draw();nx();}
+  else if(d.v!==undefined&&b.classList.contains('dot')){st.ans[st.i-PRE]=+d.v;draw();nx();}
+  else if(d.f!==undefined){st.freq=+d.f;draw();nx();}
+  else if(d.m!==undefined){st.min=+d.m;draw();nx();}
+  else if(d.ck!==undefined){const i=+d.ck;st.check.has(i)?st.check.delete(i):st.check.add(i);draw();}
+});
+document.getElementById('wallimg').onclick=wallImage;
+draw();drawWall();
+}
+</script>
+
+</body>
+</html>
